@@ -117,7 +117,13 @@ def build_model(name: str, pretrained: bool = True) -> nn.Module:
     name = name.lower()
     if name == "resnet50":
         m = models.resnet50(weights=models.ResNet50_Weights.DEFAULT if pretrained else None)
-        m.fc = nn.Linear(m.fc.in_features, cfg.NUM_CLASSES)
+        m.fc = nn.Sequential(
+            nn.Dropout(0.5),
+            nn.Linear(m.fc.in_features, 256),
+            nn.ReLU(inplace=True),
+            nn.Dropout(0.3),
+            nn.Linear(256, cfg.NUM_CLASSES),
+        )
     elif name == "densenet121":
         m = models.densenet121(weights=models.DenseNet121_Weights.DEFAULT if pretrained else None)
         m.classifier = nn.Linear(m.classifier.in_features, cfg.NUM_CLASSES)
