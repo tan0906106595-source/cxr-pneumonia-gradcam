@@ -113,7 +113,37 @@ if img is not None:
         f"- **Đánh giá không gian:** {edge_note}"
     )
 
+import re
+
 note = cfg.FIG_DIR / "p4_nhan_xet.md"
 if note.exists():
-    with st.expander("Nhận xét vùng mô hình chú ý"):
-        st.markdown(note.read_text(encoding="utf-8"))
+    with st.expander("Nhận xét vùng mô hình chú ý (kèm ảnh trực tiếp)", expanded=True):
+        st.caption("Chỉ dùng cho mục đích học tập. Không dùng để chẩn đoán y khoa thực tế.")
+        lines = note.read_text(encoding="utf-8").splitlines()
+        for line in lines:
+            line = line.strip()
+            if not line.startswith("|") or "---" in line:
+                continue
+            parts = [p.strip() for p in line.strip("|").split("|")]
+            if len(parts) < 6 or parts[0] in ("Nhóm ca", ""):
+                continue
+
+            nhom, raw_img, thật, du_doan, prob, nhan_xet = parts[:6]
+            # Lấy đúng tên file .png từ ô Ảnh (bỏ dấu ` nếu có)
+            m = re.search(r"([\w\-]+\.png)", raw_img)
+            img_name = m.group(1) if m else raw_img.replace("`", "").strip()
+            img_path = cfg.FIG_DIR / img_name
+
+            c_img, c_info = st.columns([1.2, 2.2])
+            with c_img:
+                if img_path.exists():
+                    st.image(str(img_path), caption=img_name, use_container_width=True)
+                else:
+                    st.info(f"Chưa có file ảnh: `{img_name}`")
+            with c_info:
+                st.markdown(
+                    f"**Nhóm ca:** {nhom}  \n"
+                    f"**Thực tế:** `{thật}` | **Dự đoán:** `{du_doan}` | **P(PNEUMONIA):** `{prob}`  \n"
+                    f"**Nhận xét:** {nhan_xet}"
+                )
+            st.divider()
