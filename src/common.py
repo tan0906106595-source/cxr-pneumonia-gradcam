@@ -139,7 +139,10 @@ def load_checkpoint(name: str, device=None) -> nn.Module:
     if not path.exists():
         raise FileNotFoundError(f"Chưa có checkpoint: {path}")
     model = build_model(name, pretrained=False)
-    model.load_state_dict(torch.load(path, map_location=device))
+    state = torch.load(path, map_location=device)
+    if isinstance(state, dict):
+        state = state.get("model_state_dict", state.get("state_dict", state))
+    model.load_state_dict(state, strict=False)
     return model.to(device).eval()
 
 
