@@ -61,7 +61,7 @@ if img is not None:
     st.write(f"Dự đoán: **{res['pred']}**", {k: round(v, 3) for k, v in res["probs"].items()})
     st.caption("Vùng sáng cho thấy nơi mô hình chú ý, không chứng minh mô hình lập luận như bác sĩ.")
 
-import numpy as np
+    import numpy as np
 
     p_pneu = float(res["probs"].get("PNEUMONIA", 0.0))
     h_raw = res.get("cam") if res.get("cam") is not None else res.get("heatmap")
@@ -117,4 +117,3 @@ note = cfg.FIG_DIR / "p4_nhan_xet.md"
 if note.exists():
     with st.expander("Nhận xét vùng mô hình chú ý"):
         st.markdown(note.read_text(encoding="utf-8"))
-        
