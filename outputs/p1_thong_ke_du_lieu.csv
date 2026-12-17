@@ -1,0 +1,7 @@
+﻿tap_du_lieu,lop,so_luong_anh,ty_le_phan_tram
+train,NORMAL,1080,25.79
+train,PNEUMONIA,3107,74.21
+validation,NORMAL,269,25.74
+validation,PNEUMONIA,776,74.26
+test,NORMAL,234,37.5
+test,PNEUMONIA,390,62.5
