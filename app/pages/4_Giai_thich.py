@@ -61,7 +61,60 @@ if img is not None:
     st.write(f"Dự đoán: **{res['pred']}**", {k: round(v, 3) for k, v in res["probs"].items()})
     st.caption("Vùng sáng cho thấy nơi mô hình chú ý, không chứng minh mô hình lập luận như bác sĩ.")
 
+import numpy as np
+
+    p_pneu = float(res["probs"].get("PNEUMONIA", 0.0))
+    h_raw = res.get("cam") if res.get("cam") is not None else res.get("heatmap")
+    if h_raw is not None:
+        h_map = np.asarray(h_raw, dtype=float)
+    else:
+        ov = np.asarray(res["overlay"], dtype=float)
+        h_map = ov[..., 0] - ov[..., 2] if ov.ndim == 3 else ov
+
+    if h_map.max() > h_map.min():
+        h_map = (h_map - h_map.min()) / (h_map.max() - h_map.min())
+
+    hot_mask = h_map >= 0.65
+    h_rows, h_cols = np.where(hot_mask)
+    if len(h_rows) > 0:
+        y_center = h_rows.mean() / h_map.shape[0]
+        x_center = h_cols.mean() / h_map.shape[1]
+        hot_area = hot_mask.mean() * 100
+
+        if y_center < 0.35:
+            v_pos = "đỉnh phổi / vùng trên"
+        elif y_center < 0.70:
+            v_pos = "trung tâm / giữa hai trường phổi"
+        else:
+            v_pos = "đáy phổi / vùng gần vòm hoành"
+
+        if x_center < 0.2 or x_center > 0.8 or y_center < 0.12 or y_center > 0.88:
+            edge_note = "Cảnh báo: vùng chú ý hơi lệch sát viền/góc ảnh, cần kiểm tra xem có bám ký hiệu L/R hay thiết bị không."
+        else:
+            edge_note = "Vùng chú ý nằm gọn trong khung lồng ngực, không lệch ra viền ảnh."
+    else:
+        v_pos = "không xác định rõ"
+        hot_area = 0.0
+        edge_note = "Bản đồ nhiệt phân tán yếu, không có điểm tập trung nổi bật."
+
+    if p_pneu >= 0.85:
+        muc_do = f"**Dự đoán PNEUMONIA rất tự tin ({p_pneu*100:.1f}%)**"
+    elif p_pneu >= 0.5:
+        muc_do = f"**Dự đoán PNEUMONIA sát ngưỡng ({p_pneu*100:.1f}%)** — độ tin cậy vừa/thấp, nên đối chiếu thêm."
+    elif p_pneu >= 0.15:
+        muc_do = f"**Dự đoán NORMAL nhưng chưa thật chắc ({(1-p_pneu)*100:.1f}%)** — vẫn còn tín hiệu nghi ngờ nhẹ."
+    else:
+        muc_do = f"**Dự đoán NORMAL rất tự tin ({(1-p_pneu)*100:.1f}%)**"
+
+    st.subheader("Nhận xét thực tế cho ảnh hiện tại")
+    st.info(
+        f"{muc_do}\n\n"
+        f"- **Vị trí vùng nóng nhất:** tập trung tại **{v_pos}** (chiếm khoảng **{hot_area:.1f}%** diện tích ảnh).\n"
+        f"- **Đánh giá không gian:** {edge_note}"
+    )
+
 note = cfg.FIG_DIR / "p4_nhan_xet.md"
 if note.exists():
     with st.expander("Nhận xét vùng mô hình chú ý"):
         st.markdown(note.read_text(encoding="utf-8"))
+        
